@@ -9,6 +9,14 @@ export async function handleCreatePayment(req: Request, res: Response) {
     return res.status(400).json({ error: "Idempotency-Key header is required" });
   }
 
+  if (typeof amount !== "number" || amount < 0) {
+    return res.status(400).json({ error: "amount must be a number >= 0" });
+  }
+
+  if (typeof currency !== "string" || !/^[A-Z]{3}$/.test(currency)) {
+    return res.status(400).json({ error: "currency must be a 3-letter uppercase code (e.g. INR, USD)" });
+  }
+
   const payment = await createPayment(idempotencyKey, amount, currency);
 
   res.status(201).json(payment);
