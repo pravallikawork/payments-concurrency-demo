@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { createPayment } from "../services/payments.service.js";
+import { createPayment, IdempotencyConflictError } from "../services/payments.service.js";
 
 export async function handleCreatePayment(req: Request, res: Response) {
   const idempotencyKey = req.headers["idempotency-key"] as string;
@@ -17,7 +17,16 @@ export async function handleCreatePayment(req: Request, res: Response) {
     return res.status(400).json({ error: "currency must be a 3-letter uppercase code (e.g. INR, USD)" });
   }
 
-  const payment = await createPayment(idempotencyKey, amount, currency);
+  //const payment = await createPayment(idempotencyKey, amount, currency);
 
+  //res.status(201).json(payment);
+  try {
+  const payment = await createPayment(idempotencyKey, amount, currency);
   res.status(201).json(payment);
+  } catch (error) {
+  if (error instanceof IdempotencyConflictError) {
+    return res.status(422).json({ error: error.message });
+  }
+  throw error;
+}
 }

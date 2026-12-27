@@ -1,6 +1,13 @@
 import { prisma } from "../lib/prisma.js";
 import { Prisma } from "../generated/prisma/index.js";
 
+export class IdempotencyConflictError extends Error {
+  constructor() {
+    super("Idempotency-Key was already used with a different request payload");
+    this.name = "IdempotencyConflictError";
+  }
+}
+
 export async function createPayment(idempotencyKey: string, amount: number, currency: string) {
   try {
     // Step 1: attempt to insert directly
@@ -33,6 +40,14 @@ export async function createPayment(idempotencyKey: string, amount: number, curr
       const existingPayment = await prisma.payment.findUnique({
         where: { idempotencyKey },
       });
+
+      if (
+        existingPayment &&
+        (existingPayment.amount !== amount || existingPayment.currency !== currency)
+      ) {
+        throw new IdempotencyConflictError();
+      }
+      
       return existingPayment;
     }
 

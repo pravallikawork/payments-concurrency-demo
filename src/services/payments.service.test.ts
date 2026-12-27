@@ -3,8 +3,9 @@ if (!process.env.DATABASE_URL?.includes("payments_test")) {
 }
 
 import { describe, it, expect, beforeEach } from "vitest";
-import { createPayment } from "./payments.service.js";
+import { createPayment, IdempotencyConflictError} from "./payments.service.js";
 import { prisma } from "../lib/prisma.js";
+
 
 describe("createPayment", () => {
   beforeEach(async () => {
@@ -24,5 +25,13 @@ describe("createPayment", () => {
     const second = await createPayment("unit-test-key-2", 1000, "USD");
 
     expect(second?.id).toBe(first?.id);
+
+    });
+    it("rejects a reused key with a different payload", async () => {
+      await createPayment("unit-test-key-3", 500, "INR");
+
+      await expect(
+      createPayment("unit-test-key-3", 9000, "INR")
+      ).rejects.toThrow(IdempotencyConflictError);
   });
 });
