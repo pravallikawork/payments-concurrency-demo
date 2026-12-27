@@ -1,3 +1,7 @@
+if (!process.env.DATABASE_URL?.includes("payments_test")) {
+  throw new Error("Refusing to run tests against a non-test database");
+}
+
 import { describe, it, expect, beforeEach } from "vitest";
 import { createPayment } from "./payments.service.js";
 import { prisma } from "../lib/prisma.js";
