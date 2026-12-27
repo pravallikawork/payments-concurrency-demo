@@ -47,11 +47,15 @@ export async function createPayment(idempotencyKey: string, amount: number, curr
       ) {
         throw new IdempotencyConflictError();
       }
-      
+
       return existingPayment;
     }
 
     // Step 4: some other, unexpected error — let it propagate
     throw error;
   }
+}
+
+export async function getPaymentById(id: string) {
+  return prisma.payment.findUnique({ where: { id } });
 }

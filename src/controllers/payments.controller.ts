@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { createPayment, IdempotencyConflictError } from "../services/payments.service.js";
+import { createPayment, IdempotencyConflictError, getPaymentById } from "../services/payments.service.js";
 
 export async function handleCreatePayment(req: Request, res: Response) {
   const idempotencyKey = req.headers["idempotency-key"] as string;
@@ -29,4 +29,14 @@ export async function handleCreatePayment(req: Request, res: Response) {
   }
   throw error;
 }
+}
+
+export async function handleGetPayment(req: Request, res: Response) {
+  const payment = await getPaymentById(req.params.id as string);
+
+  if (!payment) {
+    return res.status(404).json({ error: "Payment not found" });
+  }
+
+  res.json(payment);
 }
